@@ -1,216 +1,389 @@
-// Keurig tray for top of wardrobe, 2027 Volvo VNL 860 — v0.3 concept model
-// Jordan, 2026-12-25. All units mm. NOT print-ready until wardrobe dims confirmed.
-//
-// Coordinate system: X = left(-) to right(+) across wardrobe top
-//                    Y = front(0, facing Jordan) to back(+ , toward outlets)
-//                    Z = up. Z=0 is top of the front rubber mat.
-// The rear surface drops ~0.5" (12.7 mm) below the mat, so the back half
-// of the tray has a deeper underside to keep the Keurig level.
-//
-// Keurig (from product image): 114 W x 287 D x 307 H, 427 H handle open.
-// Main tray prints in two halves (each < 220 x 220 bed), joined by
-// dovetail tenons in the floor + glue. Pod bin and sugar bin bolt to the
-// tray's right wall: M3 bolts through vertical slots in the bin wall into
-// heat-set inserts pressed into boss pads on the tray wall (3 per bin).
-// Slots give +/-5 mm height adjustment for the mat/step. Tape tray down.
-//
-// part = "assembly" | "tray_front" | "tray_back" | "pod_bin" | "sugar_bin"
+// Coffee tray v0.4 | 2027 Volvo VNL 860 | mm | OpenSCAD 2021.01+
+// Derived from Jordan's nuniesmith/coffee-tray v0.3, 010a0b6.
+// Parked use. The printed features and tape are not a vehicle restraint.
+// Print the coupon first. Verify the actual brewer envelope, feet, pad stock,
+// loaded step and insert fit before making the full-size parts.
+// Origin = front left underside of deck. +X right, +Y toward outlets, +Z up.
+// X/Y placement dimensions refer to the assembly, even for the back half.
+// F5 for assembly and underside. Select ONE printable part and F6 to export.
+// Assembly, underside and pad_map include nonprinted reference geometry.
 
-part = "assembly";
+/* [View or part] */
+part = "assembly"; // [assembly, underside, pad_map, tray_front, tray_back, sugar_bin, pod_bin, rear_block, shim, lid, foot_frame, coupon, pad_coupon, step_coupon]
 show_ghost = true;
-explode = 0;  // assembly preview only: slide bins +X
+show_mat = false;
+show_pads = true;
+show_lids = false;
+explode = 0; // [0:1:55]
+frame_index = 0;
 
-/* ---- parameters (edit these when exact dims arrive) ---- */
-keurig_w   = 114;
-keurig_d   = 287;
-clearance  = 5;          // per side around Keurig base
-wall       = 4;
-floor_t    = 4;
-lip_front  = 12;         // low front lip so drip tray/mug stay accessible
-lip_side   = 20;
-lip_back   = 26;
-step_drop  = 12.7;       // rear surface drop below front mat (0.5")
-split_y    = 150;        // seam between tray halves, from front edge
-corner_r   = 8;
+/* [Deck and measured surface] */
+flat_d = 203.2;
+lower_d = 88.9;
+drop = 12.7;
+setback = 0;             // actual tray front distance behind usable shelf front
+step_relief = 2.8;       // allow for the transition radius, measure before fixing
+tray_d = 290;
+split_y = 102;           // independent print seam in 6 mm gap between bins
+floor_t = 4;
+wall = 4;
+lip_side = 20;           // from underside, 16 above floor
+corner_r = 6;
+joint_gap = 0.4;         // v0.3 taper parameter
+bed = 220;
+brim = 6;
 
-bin_w      = 96;         // side bins, X
-bin_d      = 146;        // side bins, Y (two bins span the tray depth)
-pod_bin_h  = 72;
-sugar_bin_h= 56;
-bin_gap    = 6;          // gap between the two bins
+/* [Brewer and optional separate locating frames] */
+keurig_w = 114;
+keurig_d = 287;          // verify overall WITH drip tray, cord excluded
+keurig_h = 307;
+clear_x = 5;
+machine_shift_y = 0;     // shift from centred position, positive rearwards
+cord_clear_w = 28;       // highlighted route only. Both ends of deck are open.
+frame_clear = 0.8;       // clearance per edge around each foot
+frame_wall = 2.4;
+frame_h = 1.6;           // check underbody clearance including any mounting film
+// Only after measuring. Each entry [centre X, centre Y, width X, depth Y].
+// X/Y relative to the LEFT and FRONT extremes of the complete machine.
+// One common datum, drip tray in place. Do not add removable drip tray feet.
+// With feet=[] the floor is plain. One foot_frame per index can be printed
+// later, bonded on top around a fixed foot. No drilling or slots in the deck.
+feet = [];
 
-/* bin mounting hardware */
-boss_t     = 8;          // boss pad thickness on tray right wall
-boss_w     = 24;         // boss pad width along Y
-mount_z    = 11;         // bolt centre height above mat
-insert_hole_d = 4.0;     // M3 heat-set insert pocket (insert ~4.6 OD x 5.7)
-insert_depth  = 6.2;     // pocket depth from boss outer face
-bolt_slot_w   = 3.4;     // M3 clearance, slotted in bin wall
-bolt_slot_len = 12;      // vertical slot travel in bin wall
-// boss/bolt Y centres, absolute tray coordinates (3 per bin)
-sugar_mount_ys = [43, 80, 117];    // front half
-pod_mount_ys   = [195, 232, 269];  // back half
-mount_ys = concat(sugar_mount_ys, pod_mount_ys);
+/* [Hardware and bins] */
+bin_w = 96;
+bin_d = 95;              // both bins sit entirely on the high front mat
+sugar_y = 4;
+bin_gap = 6;
+pod_h = 72;
+sugar_h = 56;
+boss_t = 8;
+boss_w = 24;
+root_flare = 2;
+mount_z = 12;
+insert_hole_d = 4.0;     // provisional. Set from insert data sheet and coupon
+insert_depth = 6.8;      // for the assumed 5.7 long M3 insert
+slot_d = 3.4;
+slot_cc = 6;             // actual distance between rounded-end centres
+reinforce = 3;
+sugar_ys = [21,52,82];
+pod_ys = [122,153,183];
+lid_clear = 0.4;
+lid_t = 2.0;
 
-tray_w = keurig_w + 2*clearance + 2*wall;   // 132
-tray_d = keurig_d + 2*clearance + 2*wall;   // 305
+/* [Loaded support stack] */
+// Values below are guesses until measured under representative loads.
+// Enter effective, compressed interface thicknesses. Positive compression
+// means a surface sinks. Set drop to a measured loaded value AND zero both
+// crush terms if measuring the loaded difference directly.
+front_crush = 0.3;
+rear_crush = 0;
+high_pad_t = 1.1;       // same thickness grippy sheet OR test tape
+low_pad_t = 1.1;
+block_bond = 0.2;       // actual glue thickness under deck, above rear block
+shim_t = 0.4;          // optional separate test shim, not included in block height
+rear_margin = 4;
+pad_w = 25;
+// Pads above the step: [left centre X, right centre X, centre Y, length].
+// Main coordinates are in deck frame. Move each row under the measured loads.
+// No printed recesses. Keep the tape clear of the dovetail cutouts.
+main_front = [21,111,40,60];
+main_join = [21,111,87,20];
+main_mid = [21,111,142,30];
+main_step = [21,111,182,30];
+// The continuous rear block takes three transverse strips of pad stock.
+block_pad_inset = 4;   // inset from each side of the tray
+block_pad_gap = 1.5;
+// Bin rows use X relative to bin left edge, Y relative to tray front.
+sugar_a = [19,77,28,36];
+sugar_b = [19,77,75,36];
+pod_a = [19,77,129,36];
+pod_b = [19,77,176,36];
 
+/* [Hidden] */
 $fn = 48;
+eps = 0.04;
+tray_w = keurig_w+2*clear_x+2*wall;
+bin_x = tray_w+boss_t;
+pod_y = sugar_y+bin_d+bin_gap;
+body_x = (tray_w-keurig_w)/2;
+body_y = (tray_d-keurig_d)/2+machine_shift_y;
+step_y = flat_d-setback;
+block_y = step_y+step_relief;
+block_d = tray_d-rear_margin-block_y;
+loaded_drop = drop-front_crush+rear_crush;
+block_h = loaded_drop+high_pad_t-low_pad_t-block_bond;
+block_pad_len = tray_w-2*block_pad_inset;
+block_pad_centres = [for(k=[-1:1]) block_y+block_d/2+k*(pad_w+block_pad_gap)];
+slot_top = mount_z+slot_cc/2+slot_d/2;
+strip_h = mount_z+slot_cc/2+6;
+main_rows = [main_front,main_join,main_mid,main_step];
+bin_rows = [sugar_a,sugar_b,pod_a,pod_b];
+sx = [tray_w/4,tray_w/2,3*tray_w/4];
+function area(rows) = 2*pad_w*(rows[0][3]+rows[1][3]+rows[2][3]+rows[3][3]);
+function foot_pos(f) = [body_x+f[0],body_y+f[1]];
+function frame_size(f) = [f[2]+2*(frame_wall+frame_clear),f[3]+2*(frame_wall+frame_clear)];
+function lo(r) = r[2]-r[3]/2;
+function hi(r) = r[2]+r[3]/2;
+function fits(w,d) = max(w,d)+2*brim <= bed;
+function in_range(r,a,b) = lo(r)>=a && hi(r)<=b;
+function across(r,w,diam) = r[0]>=diam/2+1 && r[1]<=w-diam/2-1 && r[1]-r[0]>=diam+1;
 
-/* ---- helpers ---- */
-// Rounded box, base at z=0, corner at origin. r=0 gives plain box.
-module rbox(w, d, h, r=0) {
-    if (r <= 0) cube([w, d, h]);
-    else hull() for (x=[r, w-r], y=[r, d-r])
-        translate([x, y, 0]) cylinder(h=h, r=r);
+assert(setback>=0 && tray_d+setback<=flat_d+lower_d+0.001,"Deck exceeds selected shelf zone");
+assert(body_y>=0 && body_y+keurig_d<=tray_d,"Brewer overhang. Recheck depth and shift");
+assert(block_y>=step_y && rear_margin>=2 && block_h>0 && block_d>0 && block_y>=split_y+22,"Check rear block");
+assert(block_d>=3*pad_w+2*block_pad_gap+2 && block_pad_len>0 && block_pad_inset>=2 && block_pad_gap>=0,"Three transverse pads do not fit. Adjust pad width or margin");
+assert(fits(bin_x,split_y+20) && fits(bin_x,tray_d-split_y) && fits(bin_w,bin_d) && fits(tray_w,block_d),"Part plus brim exceeds bed");
+assert(sugar_y>=0 && bin_gap>=0 && bin_w<=177.8 && pod_y+bin_d<=step_y-2,"Keep both bins fully on high mat with at least 2 mm rear clearance");
+assert(sugar_y+bin_d<=split_y && split_y<=pod_y,"Keep the seam in the gap between bins");
+assert(tray_w/4>24+2*joint_gap+3 && joint_gap>0,"Dovetail webs too narrow");
+assert(wall>=3 && corner_r>=wall && corner_r<=8 && floor_t>=3 && clear_x>=0,"Wall, radius or floor out of range");
+assert(insert_depth>0 && insert_depth<=wall+boss_t-2 && mount_z+insert_hole_d/2+3<=lip_side,"Check insert pocket and backing");
+assert(mount_z-slot_cc/2-4>=floor_t && slot_top+1<strip_h,"Check slot and 8 mm washer clearance");
+assert(min(sugar_ys)>sugar_y+13 && max(sugar_ys)<sugar_y+bin_d-13 && max(sugar_ys)+boss_w/2+root_flare<split_y,"Front hardware off bin or across seam");
+assert(min(pod_ys)>pod_y+13 && max(pod_ys)<pod_y+bin_d-13 && min(pod_ys)-boss_w/2-root_flare>split_y,"Rear hardware off bin or across seam");
+assert(min(high_pad_t,low_pad_t,pad_w)>0 && block_bond>=0,"Check loaded stack");
+assert(in_range(main_front,4,split_y-2) && in_range(main_join,4,split_y-2) && hi(main_front)<lo(main_join),"Front pads cross seam or edge");
+assert(in_range(main_mid,split_y+21+joint_gap,step_y-2) && in_range(main_step,split_y+21+joint_gap,step_y-2) && hi(main_mid)<lo(main_step),"Pad hits tenons, step or neighbour");
+assert(in_range(sugar_a,sugar_y+3,sugar_y+bin_d-3) && in_range(sugar_b,sugar_y+3,sugar_y+bin_d-3) && hi(sugar_a)<lo(sugar_b),"Sugar pad out of limits");
+assert(in_range(pod_a,pod_y+3,pod_y+bin_d-3) && in_range(pod_b,pod_y+3,pod_y+bin_d-3) && hi(pod_a)<lo(pod_b),"Pod pad out of limits");
+for(i=[0:3]) {
+    assert(across(main_rows[i],tray_w,pad_w),"Check main pad X");
+    assert(across(bin_rows[i],bin_w,pad_w),"Check bin pad X");
+}
+for(f=feet) {
+    xy=foot_pos(f); wh=frame_size(f);
+    assert(min(f[2],f[3])>0 && xy[0]-wh[0]/2>=wall && xy[0]+wh[0]/2<=tray_w-wall && xy[1]-wh[1]/2>=0 && xy[1]+wh[1]/2<=tray_d,"Foot frame outside usable deck. Leave frame off or change size");
 }
 
-// Trapezoid tenon in plan view, extruded h. Points +Y.
-module tenon(w_root, w_tip, len, h) {
-    linear_extrude(h)
-        polygon([[-w_root/2,0],[w_root/2,0],[w_tip/2,len],[-w_tip/2,len]]);
+module rounded(w,d,h,r) {
+    assert(w>0 && d>0 && h>0 && min(w,d)>=2*r);
+    if (r==0) cube([w,d,h]);
+    else linear_extrude(h) hull()
+        for(x=[r,w-r],y=[r,d-r]) translate([x,y]) circle(r=r);
 }
-
-/* ---- main tray ---- */
-// Full tray solid (before splitting). Floor top at z=floor_t.
-module tray_full() {
+module tail(c=0) {
+    translate([0,-2-c,-eps])
+        linear_extrude(floor_t+2*eps)
+            polygon([[-8-c,0],[8+c,0],[12+c,22+2*c],[-12-c,22+2*c]]);
+}
+// A flared root transfers load to more of the wall. The working face is flat.
+module boss() {
+    hull() {
+        translate([-1,-boss_w/2,0]) rounded(boss_t+1,boss_w,lip_side,3);
+        translate([-1.6,-boss_w/2-root_flare,0]) cube([1.6,boss_w+2*root_flare,lip_side]);
+    }
+}
+module pilot(d) {
+    translate([boss_t-insert_depth,0,mount_z])
+        rotate([0,90,0]) cylinder(h=insert_depth+eps,d=d);
+}
+module bin_slot() {
+    hull() for(dz=[-slot_cc/2,slot_cc/2])
+        translate([-1,0,mount_z+dz]) rotate([0,90,0]) cylinder(h=wall+reinforce+2,d=slot_d);
+}
+// Each half prints deck-down. No bottom recess, bridge, or integral skirt.
+// A centred cord can leave the deck at floor level through the open rear.
+module deck_blank(front) {
+    y0=front?0:split_y;
+    d=front?split_y:tray_d-split_y;
+    ys=front?sugar_ys:pod_ys;
     difference() {
         union() {
-            // floor
-            rbox(tray_w, tray_d, floor_t, corner_r);
-            // side walls
-            rbox(wall, tray_d, lip_side, 2);
-            translate([tray_w-wall, 0, 0]) rbox(wall, tray_d, lip_side, 2);
-            // front wall (low)
-            rbox(tray_w, wall, lip_front, 2);
-            // bin-mount boss pads on right wall outer face
-            for (y = mount_ys)
-                translate([tray_w-1, y-boss_w/2, 0])
-                    rbox(boss_t+1, boss_w, lip_side, 3);
-            // back wall (taller, stops reservoir sliding back)
-            translate([0, tray_d-wall, 0]) rbox(tray_w, wall, lip_back, 2);
-            // rear underside: perimeter skirt + ribs reaching down step_drop
-            // so the back half sits on the dropped rear surface, top level.
-            translate([0, split_y, -step_drop]) {
-                // perimeter skirt (inset 2 from edges)
-                difference() {
-                    translate([2, 2, 0])
-                        rbox(tray_w-4, tray_d-split_y-4, step_drop, corner_r-2);
-                    translate([2+wall, 2+wall, -1])
-                        rbox(tray_w-4-2*wall, tray_d-split_y-4-2*wall,
-                             step_drop+2, corner_r-2);
-                }
-                // cross ribs (bridge-friendly spacing when printed flat)
-                for (y = [28 : 28 : tray_d-split_y-20])
-                    translate([wall+2, y, 0])
-                        cube([tray_w-2*wall-4, 3, step_drop]);
-                // centre rib
-                translate([tray_w/2-1.5, wall+2, 0])
-                    cube([3, tray_d-split_y-2*wall-4, step_drop]);
+            intersection() {
+                rounded(tray_w,tray_d,floor_t,corner_r);
+                translate([-1,y0,-1]) cube([tray_w+2,d,floor_t+2]);
             }
+            for(x=[0,tray_w-wall])
+                intersection() {
+                    translate([x,0,0]) rounded(wall,tray_d,lip_side,wall/2);
+                    translate([-1,y0,-1]) cube([tray_w+2,d,lip_side+2]);
+                }
+            for(y=ys) translate([tray_w,y,0]) boss();
         }
-        // strap slots through both side walls (hook-and-loop strap over
-        // the Keurig body — tape alone is not a crash restraint)
-        for (x = [-1, tray_w-wall-1])
-            translate([x, 155, lip_side-9])
-                cube([wall+2, 26, 5]);
-        // heat-set insert pockets in boss pads (axis along X, blind)
-        for (y = mount_ys)
-            translate([tray_w+boss_t-insert_depth, y, mount_z])
-                rotate([0, 90, 0])
-                    cylinder(h=insert_depth+1, d=insert_hole_d);
-        // cable notch in back wall, right corner
-        translate([tray_w-34, tray_d-wall-1, lip_back-14])
-            cube([18, wall+2, 15]);
-        // tape-pad recesses in front floor underside are skipped in v0.1;
-        // underside is flat for VHB pads.
+        for(y=ys) translate([tray_w,y,0]) pilot(insert_hole_d);
     }
 }
-
-tenon_xs = [tray_w*0.25, tray_w*0.5, tray_w*0.75];
-
-module tray_front() {
+module front_piece() {
     union() {
-        intersection() {
-            tray_full();
-            translate([-10, -10, -step_drop-10])
-                cube([tray_w+20, split_y+10, step_drop+lip_back+20]);
+        deck_blank(true);
+        for(x=sx) translate([x,split_y,0]) intersection() {
+            tail();
+            translate([-20,-3,0]) cube([40,24,floor_t]);
         }
-        // dovetail tenons reaching into the back half
-        for (x = tenon_xs)
-            translate([x, split_y-2, 0]) tenon(16, 24, 22, floor_t);
     }
 }
-
-module tray_back() {
+module back_piece() {
     difference() {
-        intersection() {
-            tray_full();
-            translate([-10, split_y, -step_drop-10])
-                cube([tray_w+20, tray_d-split_y+10, step_drop+lip_back+20]);
-        }
-        // tenon sockets, 0.4 clearance all round
-        for (x = tenon_xs)
-            translate([x, split_y-2.4, -0.1]) tenon(16.8, 24.8, 22.8, floor_t+0.2);
+        deck_blank(false);
+        for(x=sx) translate([x,split_y,0]) tail(joint_gap);
     }
 }
-
-/* ---- side bins ---- */
-// Open bin with locating tabs on its left wall that drop into slots
-// against the tray side. Stands on the mat (z=0), taped down.
-module bin(h, divider=false, mount_ys_local=[]) {
+module bin(pod) {
+    h=pod?pod_h:sugar_h;
+    ys=pod?pod_ys:sugar_ys;
+    start=pod?pod_y:sugar_y;
     difference() {
         union() {
-            rbox(bin_w, bin_d, floor_t, corner_r);
-            // walls
-            rbox(wall, bin_d, h, 2);
-            translate([bin_w-wall, 0, 0]) rbox(wall, bin_d, h, 2);
-            rbox(bin_w, wall, h, 2);
-            translate([0, bin_d-wall, 0]) rbox(bin_w, wall, h, 2);
-            // reinforcement pad inside left wall around the bolt slots
-            translate([wall, 8, 0]) cube([3, bin_d-16, mount_z+bolt_slot_len/2+4]);
-            if (divider)
-                translate([wall, bin_d/2-1.5, 0])
-                    cube([bin_w-2*wall, 3, h-14]);
+            difference() {
+                rounded(bin_w,bin_d,h,corner_r);
+                translate([wall,wall,floor_t]) rounded(bin_w-2*wall,bin_d-2*wall,h-floor_t+1,max(1,corner_r-wall));
+            }
+            translate([wall-1,8,0]) cube([reinforce+1,bin_d-16,strip_h]);
         }
-        // vertical M3 bolt slots through left wall + reinforcement pad
-        for (y = mount_ys_local)
-            hull() for (dz = [-bolt_slot_len/2, bolt_slot_len/2])
-                translate([-1, y, mount_z+dz]) rotate([0, 90, 0])
-                    cylinder(h=wall+5, d=bolt_slot_w);
-        // finger scoop in front wall
-        translate([bin_w/2, -2, h]) rotate([90,0,0])
-            cylinder(h=wall+4, r=16);
+        for(y=ys) translate([0,y-start,0]) bin_slot();
+        // A 6 mm inter-bin gap cannot accept a finger. Access pods from outside.
+        if(pod) translate([bin_w-wall-1,bin_d/2,h]) rotate([0,90,0]) cylinder(r=11,h=wall+2);
+        else translate([bin_w/2,-1,h]) rotate([-90,0,0]) cylinder(r=11,h=wall+2);
     }
 }
+// Optional dust cover prints outside face down. Finger access via bin scoop.
+// Loose seating skirt. Remove before moving the truck.
+module lid() {
+    a=wall+lid_clear;
+    iw=bin_w-2*a; id=bin_d-2*a;
+    union() {
+        rounded(bin_w,bin_d,lid_t,corner_r);
+        translate([a,a,lid_t-eps]) difference() {
+            rounded(iw,id,4+eps,2.5);
+            translate([1.6,1.6,-1]) rounded(iw-3.2,id-3.2,6.5,1);
+        }
+    }
+}
+module frame(f) {
+    size=frame_size(f);
+    translate([-size[0]/2,-size[1]/2,0]) difference() {
+        rounded(size[0],size[1],frame_h,2);
+        translate([frame_wall,frame_wall,-1])
+            rounded(size[0]-2*frame_wall,size[1]-2*frame_wall,frame_h+2,0);
+    }
+}
+// Flat, single, full-width printable solid. No ribs, recesses or holes.
+// Bond to underside only after checking the loaded step with the coupon.
+module rear_block(h=block_h) { rounded(tray_w,block_d,h,4); }
 
-module pod_bin()   bin(pod_bin_h, divider=false,
-                       mount_ys_local=[for (y=pod_mount_ys) y-(tray_d-bin_d)]);
-module sugar_bin() bin(sugar_bin_h, divider=false,
-                       mount_ys_local=[for (y=sugar_mount_ys) y-(tray_d-2*bin_d-bin_gap)]);
-
-/* ---- output ---- */
-if (part == "tray_front") tray_front();
-else if (part == "tray_back")
-    // shifted so underside skirt sits on z=0 for printing
-    translate([0, -split_y, step_drop]) tray_back();
-else if (part == "pod_bin")   pod_bin();
-else if (part == "sugar_bin") sugar_bin();
-else {
-    // assembly preview, Keurig ghost included
-    color("SteelBlue") tray_front();
-    color("SlateBlue") tray_back();
-    color("DarkOrange")
-        translate([tray_w+boss_t+explode, tray_d-bin_d, 0]) pod_bin();
-    color("Goldenrod")
-        translate([tray_w+boss_t+explode, tray_d-2*bin_d-bin_gap, 0]) sugar_bin();
-    if (show_ghost) // Keurig ghost (base footprint, body height)
-    color([0.6,0.65,0.6,0.45])
-        translate([wall+clearance, wall+clearance, floor_t])
-            rbox(keurig_w, keurig_d, 307, 10);
+// Coupon plate. One/two/three dots correspond to the pilot array below.
+// A plain strip tests contact with a 25 x 60 pad. Test step with straightedge.
+pilot_trials=[4.0,4.1,4.2];
+module pad_coupon() { rounded(pad_w+7,70,4,2); }
+module step_coupon() { rounded(30,32,block_h,2); }
+module coupon() {
+    assert(wall==4 && boss_t==8 && boss_w==24 && pad_w<=30,"Plate layout uses stock wall, boss and pad widths");
+    // A section of the main wall with the very same boss/pilot modules.
+    difference() {
+        union() {
+            cube([16,96,floor_t]);
+            translate([16-wall,0,0]) cube([wall,96,lip_side]);
+            for(i=[0:2]) translate([16,16+32*i,0]) boss();
+        }
+        for(i=[0:2]) {
+            translate([16,16+32*i,0]) pilot(pilot_trials[i]);
+            for(j=[0:i]) translate([20,16+32*i+3*(j-i/2),lip_side-0.8]) cylinder(d=1.7,h=1);
+        }
+    }
+    // Single male/female pair, drop together from above.
+    translate([32,0,0]) {
+        cube([36,14,floor_t]);
+        intersection() {
+            translate([18,14,0]) tail();
+            cube([36,36,floor_t]);
+        }
+        difference() {
+            translate([0,42,0]) cube([36,32,floor_t]);
+            translate([18,42,0]) tail(joint_gap);
+        }
+    }
+    translate([76,0,0]) difference() {
+        union() {
+            cube([24,24,floor_t]); cube([wall,24,24]);
+            cube([wall+reinforce,24,strip_h]);
+        }
+        translate([0,12,0]) bin_slot();
+    }
+    translate([76,34,0]) step_coupon();
+    translate([118,0,0]) pad_coupon();
 }
 
-echo(str("tray outer: ", tray_w, " x ", tray_d,
-         "  front half depth ", split_y,
-         "  back half depth ", tray_d-split_y,
-         "  total width with bins ", tray_w+boss_t+bin_w));
+// Preview geometry. Orange = nonprinted pads, turquoise = single rear block.
+module supports(rows,bins=false,map=false) {
+    if(!bins) {
+        color("#197870") translate([0,block_y,map?0:-block_bond-block_h])
+            rear_block(map?0.35:block_h);
+        if(!map && block_bond>0 && show_pads)
+            color("#59646c") translate([0,block_y,-block_bond]) rear_block(block_bond);
+        if(show_pads || map) for(y=block_pad_centres)
+            color("#e88c35") translate([block_pad_inset,y-pad_w/2,map?0.4:-block_bond-block_h-low_pad_t])
+                cube([block_pad_len,pad_w,map?0.35:low_pad_t]);
+    }
+    if(show_pads || map) for(p=rows)
+        for(x=[p[0],p[1]])
+            color("#e88c35") translate([x-pad_w/2,lo(p),map?0.4:-high_pad_t])
+                cube([pad_w,p[3],map?0.35:high_pad_t]);
+}
+module map_view() {
+    color("#e4ebee") translate([0,0,-1]) cube([tray_w,tray_d,1]);
+    for(y=[pod_y,sugar_y]) color("#e4ebee") translate([bin_x,y,-1]) cube([bin_w,bin_d,1]);
+    supports(main_rows,false,true);
+    translate([bin_x,0,0]) supports(bin_rows,true,true);
+    color("#bd4a28") translate([-3,step_y-0.4,0.1]) cube([bin_x+bin_w+6,0.8,0.25]);
+    color("#375466") translate([0,split_y-0.35,0.1]) cube([tray_w,0.7,0.25]);
+    for(f=feet) {
+        xy=foot_pos(f);
+        color([0.1,0.2,0.3,0.65]) translate([xy[0]-f[2]/2,xy[1]-f[3]/2,0.8]) cube([f[2],f[3],0.2]);
+    }
+}
+module layout(below=false) {
+    color("#315771") render(convexity=6) front_piece();
+    color("#467795") render(convexity=6) back_piece();
+    supports(main_rows);
+    translate([bin_x+explode,0,0]) {
+        color("#d3833c") translate([0,pod_y,0]) bin(true);
+        color("#e5b35b") translate([0,sugar_y,0]) bin(false);
+        supports(bin_rows,true);
+        if(show_lids) for(p=[false,true])
+            color("#394d58") translate([0,(p?pod_y:sugar_y)+bin_d,(p?pod_h:sugar_h)+lid_t])
+                rotate([180,0,0]) lid();
+    }
+    if(!below) {
+        if(show_mat) {
+            color("#9ca7a9") translate([-6,-setback,-high_pad_t-6]) cube([bin_x+bin_w+12,flat_d,6]);
+            color("#707f84") translate([-6,step_y,-high_pad_t-loaded_drop-6]) cube([bin_x+bin_w+12,lower_d,6]);
+        }
+        for(f=feet) {
+            xy=foot_pos(f);
+            color("#2a333a") translate([xy[0],xy[1],floor_t]) frame(f);
+        }
+        // Background only. The envelope, cord and step line never cut a solid.
+        if(show_ghost) {
+            %translate([body_x,body_y,floor_t]) rounded(keurig_w,keurig_d,keurig_h,10);
+            %translate([(tray_w-cord_clear_w)/2,tray_d-1,floor_t]) cube([cord_clear_w,28,5]);
+        }
+    }
+}
+if(part=="assembly") layout();
+else if(part=="underside") translate([0,tray_d,lip_side]) rotate([180,0,0]) layout(true);
+else if(part=="pad_map") map_view();
+else if(part=="tray_front") front_piece();
+else if(part=="tray_back") translate([0,-split_y,0]) back_piece();
+else if(part=="pod_bin") bin(true);
+else if(part=="sugar_bin") bin(false);
+else if(part=="rear_block") rear_block();
+else if(part=="shim") rear_block(shim_t);
+else if(part=="lid") lid();
+else if(part=="coupon") coupon();
+else if(part=="step_coupon") step_coupon();
+else if(part=="pad_coupon") pad_coupon();
+else if(part=="foot_frame") {
+    assert(frame_index>=0 && frame_index<len(feet),"Enter the measured fixed feet first and choose a frame_index");
+    f=feet[frame_index]; wh=frame_size(f);
+    translate([wh[0]/2,wh[1]/2,0]) frame(f);
+} else assert(false,"Unknown part");
+
+echo(str("Deck ",tray_w," x ",tray_d,", width with bins ",bin_x+bin_w,
+    ", free inside width ",tray_w-2*wall,", first bin Y ",sugar_y,", rear bin Y ",pod_y));
+echo(str("Front and rear body margins ",body_y," / ",tray_d-body_y-keurig_d,
+    ", physical step Y ",step_y,", seam Y ",split_y,", block interval ",block_y,"..",block_y+block_d));
+echo(str("Loaded drop ",loaded_drop,", rear block ",tray_w," x ",block_d," x ",block_h,
+    ", front mat clearance after pod bin ",step_y-pod_y-bin_d));
+echo(str("Pad area mm^2 under front of deck / block / bins ",area(main_rows)," / ",3*block_pad_len*pad_w," / ",area(bin_rows),
+    ", block strip Y centres ",block_pad_centres));

@@ -1,68 +1,77 @@
-# coffee-tray
+# Keurig wardrobe tray v0.4
 
-3D-printed tray to mount a Keurig on top of the wardrobe in a 2027 Volvo
-VNL 860 sleeper, with side containers for coffee pods and sugar packets.
+Parametric OpenSCAD tray for a 2027 Volvo VNL 860 sleeper. Two bolt-on
+bins sit entirely on the high front mat. One full-width block levels
+the brewer deck over the lower rear surface.
 
-![Assembly](images/assembly.png)
-![Exploded](images/exploded.png)
+**Fit prototype for parked use.** Start with the [six-piece test coupon](stl/v0.4/coupon.stl)
+and the [cab guide and full-size pad template](docs/v0.4-cab-guide.pdf).
+The parts have been rendered and sliced. Physical fit and adhesion still need
+testing. The tray, pads and optional foot frames provide no rated travel
+restraint. Before driving, unplug and cool the brewer, empty the reservoir
+and drip tray, and stow the brewer and organizer securely.
 
-## Status
+| Assembly | Underside |
+| --- | --- |
+| ![Both bins on the front section of the deck](images/v0.4/assembly.png) | ![Single teal rear block and orange pad locations](images/v0.4/underside.png) |
 
-**v0.3 concept model — not print-ready yet.** Waiting on exact wardrobe
-measurements: usable width × depth on top, where the rear surface steps
-down and by how much, and overhead clearance for the open Keurig handle
-(427 mm). The model is parametric (`src/keurig_tray.scad`), so those
-numbers drop straight into the parameter block at the top of the file.
+## Layout
 
-## Design
+All dimensions are in millimetres. The origin is the front left corner
+of the deck underside. X increases to the right and Y runs toward the outlets.
 
-Keurig footprint 114 × 287 mm, 307 mm tall. It sits front-facing with the
-reservoir toward the back of the wardrobe (outlets above).
+| Part | Print size (W × D × H) | Position along Y |
+| --- | --- | --- |
+| Front tray | 140 × 122 × 20 | 0–102 plus three 20 mm tenons |
+| Back tray | 140 × 188 × 20 | 102–290 |
+| Sugar bin | 96 × 95 × 56 | 4–99 |
+| Pod bin | 96 × 95 × 72 | 105–200 |
+| Rear block | 132 × 80 × 12.2 | 206–286 |
 
-- **Main tray 132 × 305 mm**, 5 mm clearance per side, 4 mm walls, 4 mm
-  floor. Low 12 mm front lip (drip tray / mug access), 20 mm side walls,
-  26 mm back wall with a cable notch.
-- **Prints in two halves** to fit a 220 × 220 mm bed (Ender-3 Neo):
-  front half 140 × 170 mm, back half 140 × 155 mm (width includes the
-  bin-mount bosses). Halves join with three dovetail tenons in the floor
-  plus glue.
-- **Stepped underside:** the rear of the wardrobe top drops ~12.7 mm
-  (0.5") below the front rubber mat. The back half of the tray has a
-  perimeter skirt and ribs reaching down that far, so the Keurig sits
-  level. `step_drop` is a parameter.
-- **Side containers** (pod bin 72 mm tall at the back, sugar bin 56 mm at
-  the front), each 96 × 146 mm, single open bins with no dividers.
-  Total footprint with containers: 236 × 305 mm.
-- **Container mounting:** 3 boss pads per container on the tray's right
-  wall, each with a blind pocket for an M3 heat-set insert (pocket sized
-  for the common ~4.6 mm OD × 5.7 mm insert: 4.0 mm hole, 6.2 mm deep —
-  adjust `insert_hole_d` / `insert_depth` for other inserts). M3 bolts
-  pass through vertical slots in the container wall (3.4 × 12 mm, ±5 mm
-  height adjustment) into the inserts. Sugar bin bolts to the front tray
-  half, pod bin to the back half.
-- **Strap slots** in both tray side walls for a hook-and-loop strap over
-  the Keurig body.
+The 132 × 290 deck has a 124 mm clear width and open ends for drip
+tray access and the centred rear cord. The assembly spans 236 mm with
+the bins. The 102 mm seam lies in the 6 mm gap between bins. Each bin
+bolts to one tray half. The pod bin ends 3.2 mm before the measured step
+at Y = 203.2. Only the brewer deck crosses the step.
 
-## Mounting to the truck
+## Before printing full-size parts
 
-Double-sided tape (VHB) under the tray, and tape the Keurig to the tray.
-Tape alone is not a crash restraint for a 307 mm tall appliance — use the
-strap slots. Note VHB on ribbed rubber can peel in heat; clean both
-surfaces and consider tape pads on the flat areas only.
+1. Print pages 4 and 5 of the guide on US Letter at 100% and check both
+   100 mm scales. The paper join and printed tray seam are independent.
+2. Verify the brewer footprint with and without the drip tray. The default
+   287 mm depth leaves 1.5 mm at each end. Record each fixed foot as
+   `[centre X, centre Y, width, depth]` relative to the brewer's left and
+   front edges with the drip tray installed. Enter the measurements in
+   `feet` and check `pad_map` before positioning pads.
+3. Measure the loaded step at both sides. The nominal drop is 12.7 mm.
+   The 12.2 mm block assumes 0.3 mm more compression at the front, equal
+   1.1 mm pads and a 0.2 mm glue line. If using the loaded difference for
+   `drop`, set both crush values to zero. Dry-fit the block before bonding.
+4. Check the dovetail, insert fit, slot travel, pad contact and step height
+   with the coupon. The one-, two- and three-dot pilots are 4.0, 4.1 and
+   4.2 mm in diameter. Match the pocket to the actual insert.
 
-## Print notes
+## Print and assembly
 
-- **PETG or ASA, not PLA** — a parked cab in summer softens PLA.
-- All four parts print flat, no supports expected. The back half's
-  underside ribs bridge across the floor skin.
-- Press the heat-set inserts into the boss pads before bolting the
-  containers on. Hardware: 6× M3 heat-set inserts, 6× M3×12 bolts with
-  washers.
+Open [the model](src/keurig_tray.scad) in OpenSCAD 2021.01 or later.
+Use `assembly`, `underside` and `pad_map` for previews. Select one
+printable `part`, render with F6 and export. To regenerate the coupon
+from the repository root, run
 
-## Files
+```sh
+openscad -D 'part="coupon"' --export-format binstl -o coupon.stl src/keurig_tray.scad
+```
 
-- `src/keurig_tray.scad` — parametric OpenSCAD source.
-  `part = "assembly" | "tray_front" | "tray_back" | "pod_bin" | "sugar_bin"`,
-  plus `show_ghost` (Keurig outline) and `explode` for previews.
-- `stl/v0.3/` — exported STLs for the current version.
-- `images/` — assembly and exploded renders.
+- [v0.4 STLs](stl/v0.4/) use the default parameters. Re-export affected
+  parts after changing dimensions. [v0.3 STLs](stl/v0.3/) remain available.
+- Print the tray halves and rear block flat and the bins open side up.
+  Each fits a 220 × 220 bed with a 6 mm brim. Use PETG for fitting or ASA
+  for more heat margin if the printer can produce flat, well-bonded parts.
+- Lower the three tenons into the sockets from above. Check both deck
+  halves sit flush before gluing. Bond the rear block under the back half
+  after checking level. The three transverse pad positions are 124 × 25 each.
+- Fit six M3 heat-set inserts before mounting the bins. Test M3 × 12 screws
+  with 8 mm OD washers. The 3.4 mm slots provide ±3 mm nominal adjustment.
+- The optional `lid` is a dust cover shared by both bins. The `shim` is a
+  separate 0.4 mm test piece. Generate `foot_frame` only after measuring
+  the corresponding fixed foot and checking underbody clearance.
