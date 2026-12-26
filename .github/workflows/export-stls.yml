@@ -1,0 +1,64 @@
+name: Export OpenSCAD parts
+
+on:
+  push:
+    branches: [main]
+    paths: ['**/*.scad']
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  QT_QPA_PLATFORM: offscreen
+
+jobs:
+  check:
+    name: Check STL exports
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install OpenSCAD
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends openscad
+      - name: Render and check every printable part
+        run: python3 scripts/export_stls.py
+
+  publish:
+    name: Export and commit STLs
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    concurrency:
+      group: coffee-tray-stl-main
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          token: ${{ github.token }}
+      - name: Install OpenSCAD
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends openscad
+      - name: Render and check every printable part
+        run: python3 scripts/export_stls.py
+      - name: Commit changed models only
+        shell: bash
+        run: |
+          set -euo pipefail
+          git add -- stl/v0.4/
+          if git diff --cached --quiet; then
+            echo "All exports are current."
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "chore(stl): regenerate v0.4 parts from ${GITHUB_SHA::12} [skip ci]"
+          git push origin HEAD:main

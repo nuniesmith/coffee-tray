@@ -15,7 +15,17 @@ and drip tray, and stow the brewer and organizer securely.
 | --- | --- |
 | ![Both bins on the front section of the deck](images/v0.4/assembly.png) | ![Single teal rear block and orange pad locations](images/v0.4/underside.png) |
 
-## Layout
+## Brewer and layout
+
+Gray **Keurig K-Mini Go**, 114 × 287 × 307 mm closed, 427 mm handle open,
+184 mm cove height without the drip tray. The removable rear tank holds
+1.24 L. Dry weight is 5.3 lb and rated power is 1520 W. Check the cab
+circuit and inverter rating before use. The cord exits the rear centre.
+
+The fixed rubber mat has a 203.2 mm high section followed by an 88.9 mm
+lower section across the full width. The 292.1 mm depth is the chosen
+zone. The surface continues behind it. Trial 3M VHB 5952 for parked
+positioning only. Test adhesion on the ribs and after hot parking.
 
 All dimensions are in millimetres. The origin is the front left corner
 of the deck underside. X increases to the right and Y runs toward the outlets.
@@ -38,18 +48,48 @@ at Y = 203.2. Only the brewer deck crosses the step.
 
 1. Print pages 4 and 5 of the guide on US Letter at 100% and check both
    100 mm scales. The paper join and printed tray seam are independent.
-2. Verify the brewer footprint with and without the drip tray. The default
-   287 mm depth leaves 1.5 mm at each end. Record each fixed foot as
-   `[centre X, centre Y, width, depth]` relative to the brewer's left and
-   front edges with the drip tray installed. Enter the measurements in
-   `feet` and check `pad_map` before positioning pads.
-3. Measure the loaded step at both sides. The nominal drop is 12.7 mm.
-   The 12.2 mm block assumes 0.3 mm more compression at the front, equal
-   1.1 mm pads and a 0.2 mm glue line. If using the loaded difference for
-   `drop`, set both crush values to zero. Dry-fit the block before bonding.
-4. Check the dovetail, insert fit, slot travel, pad contact and step height
-   with the coupon. The one-, two- and three-dot pilots are 4.0, 4.1 and
-   4.2 mm in diameter. Match the pocket to the actual insert.
+2. Record the three outstanding measurements below in [the source](src/keurig_tray.scad).
+3. Print the coupon before any full-size parts. Check the rounded joint,
+   slide travel, tape contact and block height. The one-, two- and three-dot
+   pilots are 4.0, 4.1 and 4.2 mm. Match the insert manufacturer's specification.
+
+### Truck measurements in mm
+
+- **Feet** — Leave `feet = []` until measured. Each row is
+  `[centre X, centre Y, width, depth]` from the brewer's left and front
+  extremes with the drip tray installed. X runs right and Y toward the
+  reservoir. Trace with and without the drip tray using the same datum.
+  Enter only fixed feet. Inspect `pad_map` to adjust the four main pad rows.
+  For optional frames, measure the gap to the housing beside each foot,
+  allow for mounting film, set `frame_h` and enable `make_frames` only if clear.
+- **Loaded step** — Enter `drop_left` and `drop_right` from the loaded
+  front rib crests to the lower surface at each edge of the block, excluding tape.
+  Their mean replaces the provisional 12.4 mm drop (12.7 minus 0.3 mm crush).
+  Check both sides for rocking before bonding. Block height equals loaded
+  drop plus `high_pad_t` minus `low_pad_t` minus `block_bond`. The default
+  1.1 mm pads and 0.2 mm glue film yield 12.2 mm. Adjust for actual thicknesses.
+- **Ribs** — Measure perpendicular to the ribs. Enter flat crest width in
+  `rib_crest`, centre spacing in `rib_pitch`, and peak-to-valley height in
+  `rib_height`. These inform the contact report only. The loaded step
+  already includes the ribs.
+
+## Parts and print settings
+
+Print one of each of the five parts in the table. Use six M3 heat-set
+inserts (5.7 mm long assumed), six M3 × 12 screws, six 8 mm OD washers,
+compatible glue and pad stock. Optional parts are two identical lids,
+two internal splice plates and a 0.4 mm test shim. The six-piece coupon
+includes the step and pad samples, also available as separate exports.
+
+| Setting | Value |
+| --- | --- |
+| Material | PETG for fitting, ASA for final parts |
+| Layer height | 0.20 mm |
+| First layer | 20 mm/s |
+| Perimeters | 4–5 |
+| Infill | 25% gyroid |
+| Solid layers | 5 top and 5 bottom |
+| Bed and brim | 220 × 220 mm, 6 mm brim per side |
 
 ## Print and assembly
 
@@ -75,3 +115,21 @@ openscad -D 'part="coupon"' --export-format binstl -o coupon.stl src/keurig_tray
 - The optional `lid` is a dust cover shared by both bins. The `shim` is a
   separate 0.4 mm test piece. Generate `foot_frame` only after measuring
   the corresponding fixed foot and checking underbody clearance.
+- Optional 44 × 12 × 2 mm splice plates sit on the inner walls across
+  Y = 102. Check the remaining 3 mm clearance on each side before bonding.
+  The lid guides accept a thin 10 mm elastic loop front to back between
+  the pad columns. Verify it clears the mat and leaves the bin level.
+
+## Automated exports
+
+Run `python3 scripts/export_stls.py` from the repository root with
+OpenSCAD and Python 3 installed. The [workflow](.github/workflows/export-stls.yml)
+checks every pull request with read-only access. Changes to SCAD files
+on main regenerate [the STL set](stl/v0.4/) headlessly. The bot commits
+only changed exports using the built-in GitHub token. The SCAD path filter
+and skip marker prevent repeat runs.
+
+Every render starts in a temporary directory. OpenSCAD errors, warnings,
+missing or empty meshes, invalid binary sizes and bed overflows fail the build.
+The exporter normalizes triangle order for repeatable files. Foot frames
+are generated only for measured entries with `make_frames` enabled.
