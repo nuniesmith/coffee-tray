@@ -7,15 +7,20 @@ Both open bins sit entirely on the flat front section.
 **Already printed the v0.4 bins?** Keep them. Download only
 [tray_front.stl](stl/v0.4/tray_front.stl) and
 [tray_back.stl](stl/v0.4/tray_back.stl). All six mounting positions are
-unchanged. Print the back standing on its outlet edge as supplied.
+unchanged. Print both standing on end as supplied, the front on its front
+edge and the back on its outlet edge. **Already printed the v0.4 back?**
+Keep it. Only the front has changed and the dovetails are the same.
 
 [Cab guide and full-size pad template](docs/v0.4-cab-guide.pdf) ·
 [OpenSCAD model](src/keurig_tray.scad) ·
 [All four STLs](stl/v0.4/)
 
-| Assembled | Underside | Back in print orientation |
-| --- | --- | --- |
-| ![Open sugar and pod bins on the front flat](images/v0.4/assembly.png) | ![Full-width integral step with orange tape positions](images/v0.4/underside.png) | ![Dovetail sockets up and cord notch at the bed](images/v0.4/upright.png) |
+The PDF guide predates the upright front. Where it says to print the front
+flat, or lists it as 140 × 122 × 20, follow this page instead.
+
+| Assembled | Underside | Back in print orientation | Front in print orientation |
+| --- | --- | --- | --- |
+| ![Open sugar and pod bins on the front flat](images/v0.4/assembly.png) | ![Full-width integral step with orange tape positions](images/v0.4/underside.png) | ![Dovetail sockets up and cord notch at the bed](images/v0.4/upright.png) | ![Dovetail tenons up and front edge at the bed](images/v0.4/upright_front.png) |
 
 ## Print one of each
 
@@ -24,7 +29,7 @@ mounting bosses and tenons. Each part fits a 220 × 220 bed with a 6 mm brim.
 
 | File | Exported X × Y × Z | With brim, X × Y | Orientation |
 | --- | --- | --- | --- |
-| [Tray front](stl/v0.4/tray_front.stl) | 140 × 122 × 20 | 152 × 134 | Base down, three tenons flat |
+| [Tray front](stl/v0.4/tray_front.stl) | 20 × 140 × 122 | 32 × 152 | Front edge down, tenons up |
 | [Tray back with step](stl/v0.4/tray_back.stl) | 32.4 × 140 × 188 | 44.4 × 152 | Rear edge down, sockets up |
 | [Sugar bin](stl/v0.4/sugar_bin.stl) | 96 × 95 × 56 | 108 × 107 | Open side up |
 | [Pod bin](stl/v0.4/pod_bin.stl) | 96 × 95 × 72 | 108 × 107 | Open side up |
@@ -35,10 +40,11 @@ PETG for fitting, ASA for the final parts with a suitable enclosed,
 ventilated setup. The files were test-sliced with supports off. Check
 the small horizontal insert holes in the slicer.
 
-Keep the back upright with its long bed contact parallel to Y on the
-Ender-3 Neo. The block and the rear edge sit together on the bed. Keep
+Keep both tray halves upright with the long bed contact parallel to Y on
+the Ender-3 Neo. The front stands on a U-shaped edge 4 mm thick, so its
+brim matters most. On the back, the block and the rear edge sit together on the bed. Keep
 the brim attached throughout the print and reduce acceleration if the
-188 mm tall part sways. Laying the deck flat leaves a large unsupported
+188 mm tall part sways. Laying the back flat leaves a large unsupported
 area. Remove any brim inside the cord opening after printing.
 
 ## Fit and assembly

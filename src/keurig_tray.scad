@@ -1,8 +1,9 @@
 // Coffee tray v0.4 | 2027 Volvo VNL 860 | mm | OpenSCAD 2021.01+
 // Derived from Jordan's nuniesmith/coffee-tray v0.3, 010a0b6.
 // Parked use. The printed features and tape are not a vehicle restraint.
-// Four pieces. The stepped back prints standing on the OUTLET end.
-// All models are exported in print orientation. Do not auto-lay the back flat.
+// Four pieces. The back prints standing on the OUTLET end, the front
+// standing on its FRONT end. Both have the dovetails at the top.
+// All models are exported in print orientation. Do not auto-lay the trays flat.
 // Origin = front left underside of deck. +X right, +Y toward outlets, +Z up.
 // X/Y placement dimensions refer to the assembly, even for the back half.
 // F5 for assembly and underside. Select ONE printable part and F6 to export.
@@ -29,7 +30,7 @@ lip_side = 20;           // from underside, 16 above floor
 corner_r = 6;
 joint_gap = 0.4;         // offset per mating face
 joint_r = 1.2;           // root and tip radius in plan view
-first_layer_relief = 0.3; // extra clearance on underside for flat-printed tenons
+first_layer_relief = 0.3; // extra clearance on underside, also fits older flat-printed tenons
 build_height = 250;      // nominal printer Z limit
 bed = 220;
 brim = 6;
@@ -155,10 +156,11 @@ assert(setback>=0 && tray_d+setback<=flat_d+lower_d+0.001,"Deck exceeds selected
 assert(body_y>=0 && body_y+keurig_d<=tray_d,"Brewer overhang. Recheck depth and shift");
 assert(block_y>=step_y && block_h>0 && block_d>0 && block_y>=split_y+22,"Check rear block");
 assert(block_d>=3*pad_w+2*block_pad_gap+2 && block_pad_len>0 && block_pad_inset>=2 && block_pad_gap>=0,"Three transverse pads do not fit. Adjust pad width or margin");
-assert(fits(bin_x,split_y+20) && fits(bin_w,bin_d) && fits(lip_side+block_h,bin_x),
+assert(fits(lip_side,bin_x) && fits(bin_w,bin_d) && fits(lip_side+block_h,bin_x),
        "Part plus brim exceeds bed");
-assert(max(tray_d-split_y,lip_side,pod_h,sugar_h)<=build_height,"Part exceeds build height");
+assert(max(tray_d-split_y,split_y+20,pod_h,sugar_h)<=build_height,"Part exceeds build height");
 assert(max(pod_ys)+boss_w/2+boss_t < tray_d,"Boss ramp passes the rear edge");
+assert(min(sugar_ys)-boss_w/2-boss_t > 0,"Boss ramp passes the front edge");
 assert(sugar_y>=0 && bin_gap>=0 && bin_w<=177.8 && pod_y+bin_d<=step_y-2,"Keep both bins fully on high mat with at least 2 mm rear clearance");
 assert(sugar_y+bin_d<=split_y && split_y<=pod_y,"Keep the seam in the gap between bins");
 assert(tray_w/4>24+2*joint_gap+3 && joint_gap>0,"Dovetail webs too narrow");
@@ -205,23 +207,19 @@ module tongue() { linear_extrude(floor_t) tongue_profile(); }
 module socket() {
     translate([0,0,-eps]) linear_extrude(floor_t+2*eps)
         offset(delta=joint_gap) tongue_profile();
-    // Ease the lower socket edge for any flare on the flat-printed tenons.
+    // Ease the lower socket edge for any flare on tenons that were printed flat.
     if(first_layer_relief>0) translate([0,0,-eps]) linear_extrude(0.4+eps)
         offset(delta=joint_gap+first_layer_relief) tongue_profile();
 }
-// In the upright back print, +Y faces the bed. Run the mounting pads
-// down to the wall at less than 45 degrees instead of printing ledges.
-module boss(upright=false) {
-    if(upright) {
-        half_face = boss_w/2-3;
-        root = boss_w/2+root_flare;
-        linear_extrude(lip_side)
-            polygon([[-1.6,-root],[0,-root],[boss_t,-half_face],
-                     [boss_t,half_face],[0,half_face+boss_t+1],[-1.6,half_face+boss_t+1]]);
-    } else hull() {
-        translate([-1,-boss_w/2,0]) rounded(boss_t+1,boss_w,lip_side,3);
-        translate([-1.6,-boss_w/2-root_flare,0]) cube([1.6,boss_w+2*root_flare,lip_side]);
-    }
+// Both tray halves print upright. The bed is at +Y for the back and at
+// Y = 0 for the front. Run the mounting pads down to the wall on the bed
+// side at less than 45 degrees from vertical instead of printing ledges.
+module boss(front=false) {
+    half_face = boss_w/2-3;
+    root = boss_w/2+root_flare;
+    mirror([0,front?1:0,0]) linear_extrude(lip_side)
+        polygon([[-1.6,-root],[0,-root],[boss_t,-half_face],
+                 [boss_t,half_face],[0,half_face+boss_t+1],[-1.6,half_face+boss_t+1]]);
 }
 module pilot(d) {
     translate([boss_t-insert_depth,0,mount_z])
@@ -231,8 +229,8 @@ module bin_slot() {
     hull() for(dz=[-slot_cc/2,slot_cc/2])
         translate([-1,0,mount_z+dz]) rotate([0,90,0]) cylinder(h=wall+reinforce+2,d=slot_d);
 }
-// Clip the extended rounded sections at Y = tray_d so the back has
-// a square, coplanar end across the floor, both walls and the block.
+// Clip the extended rounded sections at Y = 0 and Y = tray_d so each half
+// has a square, coplanar end to stand on across the floor and both walls.
 module deck_blank(front) {
     y0=front?0:split_y;
     d=front?split_y:tray_d-split_y;
@@ -240,15 +238,15 @@ module deck_blank(front) {
     difference() {
         union() {
             intersection() {
-                rounded(tray_w,tray_d+corner_r,floor_t,corner_r);
+                translate([0,-corner_r,0]) rounded(tray_w,tray_d+2*corner_r,floor_t,corner_r);
                 translate([-1,y0,-1]) cube([tray_w+2,d,floor_t+2]);
             }
             for(x=[0,tray_w-wall])
                 intersection() {
-                    translate([x,0,0]) rounded(wall,tray_d+wall,lip_side,wall/2);
+                    translate([x,-wall,0]) rounded(wall,tray_d+2*wall,lip_side,wall/2);
                     translate([-1,y0,-1]) cube([tray_w+2,d,lip_side+2]);
                 }
-            for(y=ys) translate([tray_w,y,0]) boss(!front);
+            for(y=ys) translate([tray_w,y,0]) boss(front);
         }
         for(y=ys) translate([tray_w,y,0]) pilot(insert_hole_d);
     }
@@ -298,6 +296,11 @@ module back_piece() {
 module upright_back() {
     translate([lip_side,0,tray_d])
         rotate([0,0,90]) rotate([-90,0,0]) back_piece();
+}
+// Front edge on the build plate, long edge parallel to bed travel.
+// Print coordinates = [Z, X, Y]. Tenons face up.
+module upright_front() {
+    rotate([90,0,90]) front_piece();
 }
 module bin(pod) {
     h=pod?pod_h:sugar_h;
@@ -366,7 +369,7 @@ module layout(below=false) {
 if(part=="assembly") layout();
 else if(part=="underside") translate([0,tray_d,lip_side]) rotate([180,0,0]) layout(true);
 else if(part=="pad_map") map_view();
-else if(part=="tray_front") front_piece();
+else if(part=="tray_front") upright_front();
 else if(part=="tray_back") upright_back();
 else if(part=="pod_bin") bin(true);
 else if(part=="sugar_bin") bin(false);
