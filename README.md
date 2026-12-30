@@ -29,7 +29,7 @@ mounting bosses and tenons. Each part fits a 220 × 220 bed with a 6 mm brim.
 
 | File | Exported X × Y × Z | With brim, X × Y | Orientation |
 | --- | --- | --- | --- |
-| [Tray front](stl/v0.4/tray_front.stl) | 20 × 140 × 122 | 32 × 152 | Front edge down, tenons up |
+| [Tray front](stl/v0.4/tray_front.stl) | 40 × 160 × 122 | Built in | Front edge down, tenons up |
 | [Tray back with step](stl/v0.4/tray_back.stl) | 32.4 × 140 × 188 | 44.4 × 152 | Rear edge down, sockets up |
 | [Sugar bin](stl/v0.4/sugar_bin.stl) | 96 × 95 × 56 | 108 × 107 | Open side up |
 | [Pod bin](stl/v0.4/pod_bin.stl) | 96 × 95 × 72 | 108 × 107 | Open side up |
@@ -41,8 +41,9 @@ ventilated setup. The files were test-sliced with supports off. Check
 the small horizontal insert holes in the slicer.
 
 Keep both tray halves upright with the long bed contact parallel to Y on
-the Ender-3 Neo. The front stands on a U-shaped edge 4 mm thick, so its
-brim matters most. On the back, the block and the rear edge sit together on the bed. Keep
+the Ender-3 Neo. The front STL includes a 0.4 mm bed sheet reaching
+10 mm past the part, so turn the slicer's brim off for it and trim the
+sheet off flush with a knife afterwards. On the back, the block and the rear edge sit together on the bed. Keep
 the brim attached throughout the print and reduce acceleration if the
 188 mm tall part sways. Laying the back flat leaves a large unsupported
 area. Remove any brim inside the cord opening after printing.
