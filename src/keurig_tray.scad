@@ -34,6 +34,8 @@ first_layer_relief = 0.3; // extra clearance on underside, also fits older flat-
 build_height = 250;      // nominal printer Z limit
 bed = 220;
 brim = 6;
+foot_w = 10;             // cut-off bed sheet around the upright front, part of its STL
+foot_t = 0.4;            // two 0.2 mm layers
 
 /* [Brewer and rear cable opening] */
 // Gray K-Mini Go. The cord exits rear centre. Open height 427, cove 184
@@ -156,11 +158,10 @@ assert(setback>=0 && tray_d+setback<=flat_d+lower_d+0.001,"Deck exceeds selected
 assert(body_y>=0 && body_y+keurig_d<=tray_d,"Brewer overhang. Recheck depth and shift");
 assert(block_y>=step_y && block_h>0 && block_d>0 && block_y>=split_y+22,"Check rear block");
 assert(block_d>=3*pad_w+2*block_pad_gap+2 && block_pad_len>0 && block_pad_inset>=2 && block_pad_gap>=0,"Three transverse pads do not fit. Adjust pad width or margin");
-assert(fits(lip_side,bin_x) && fits(bin_w,bin_d) && fits(lip_side+block_h,bin_x),
+assert(fits(lip_side+2*foot_w,bin_x+2*foot_w) && fits(bin_w,bin_d) && fits(lip_side+block_h,bin_x),
        "Part plus brim exceeds bed");
 assert(max(tray_d-split_y,split_y+20,pod_h,sugar_h)<=build_height,"Part exceeds build height");
 assert(max(pod_ys)+boss_w/2+boss_t < tray_d,"Boss ramp passes the rear edge");
-assert(min(sugar_ys)-boss_w/2-boss_t > 0,"Boss ramp passes the front edge");
 assert(sugar_y>=0 && bin_gap>=0 && bin_w<=177.8 && pod_y+bin_d<=step_y-2,"Keep both bins fully on high mat with at least 2 mm rear clearance");
 assert(sugar_y+bin_d<=split_y && split_y<=pod_y,"Keep the seam in the gap between bins");
 assert(tray_w/4>24+2*joint_gap+3 && joint_gap>0,"Dovetail webs too narrow");
@@ -211,15 +212,19 @@ module socket() {
     if(first_layer_relief>0) translate([0,0,-eps]) linear_extrude(0.4+eps)
         offset(delta=joint_gap+first_layer_relief) tongue_profile();
 }
-// Both tray halves print upright. The bed is at +Y for the back and at
-// Y = 0 for the front. Run the mounting pads down to the wall on the bed
-// side at less than 45 degrees from vertical instead of printing ledges.
-module boss(front=false) {
+// In the upright back print, +Y faces the bed. Run the mounting pads
+// down to the wall at less than 45 degrees instead of printing ledges.
+module boss() {
     half_face = boss_w/2-3;
     root = boss_w/2+root_flare;
-    mirror([0,front?1:0,0]) linear_extrude(lip_side)
+    linear_extrude(lip_side)
         polygon([[-1.6,-root],[0,-root],[boss_t,-half_face],
                  [boss_t,half_face],[0,half_face+boss_t+1],[-1.6,half_face+boss_t+1]]);
+}
+// The front stands on Y = 0. One solid rail from the bed up carries all
+// three inserts, with no overhang to curl and catch the nozzle.
+module front_rail() {
+    translate([tray_w-1.6,0,0]) cube([boss_t+1.6,max(sugar_ys)+boss_w/2,lip_side]);
 }
 module pilot(d) {
     translate([boss_t-insert_depth,0,mount_z])
@@ -246,7 +251,8 @@ module deck_blank(front) {
                     translate([x,-wall,0]) rounded(wall,tray_d+2*wall,lip_side,wall/2);
                     translate([-1,y0,-1]) cube([tray_w+2,d,lip_side+2]);
                 }
-            for(y=ys) translate([tray_w,y,0]) boss(front);
+            if(front) front_rail();
+            else for(y=ys) translate([tray_w,y,0]) boss();
         }
         for(y=ys) translate([tray_w,y,0]) pilot(insert_hole_d);
     }
@@ -301,6 +307,8 @@ module upright_back() {
 // Print coordinates = [Z, X, Y]. Tenons face up.
 module upright_front() {
     rotate([90,0,90]) front_piece();
+    // Bed sheet across the whole footprint. Trim it off after printing.
+    translate([-foot_w,-foot_w,0]) rounded(lip_side+2*foot_w,bin_x+2*foot_w,foot_t,8);
 }
 module bin(pod) {
     h=pod?pod_h:sugar_h;
